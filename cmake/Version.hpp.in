@@ -1,0 +1,20 @@
+#pragma once
+// 생성 파일 (cmake/Version.hpp.in) — 고치지 않는다.
+// Imagoryta 버전 · 빌드 식별 · ABI 태그.
+//
+// ABI: 0.x 는 MINOR 가 바뀌면 C++ ABI 가 호환되지 않는다. 모든 C++ 선언은 inline namespace
+// `imagoryta::abi_v<MAJOR>_<MINOR>` 안에 있어, 버전이 다른 헤더와 라이브러리를 섞으면 링크 오류가 난다.
+// C ABI (imagoryta/c_api/imagoryta.h) 는 IMAGORYTA_C_ABI_VERSION 으로 따로 관리한다.
+
+#define IMAGORYTA_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define IMAGORYTA_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define IMAGORYTA_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define IMAGORYTA_VERSION_STRING "@PROJECT_VERSION@"
+#define IMAGORYTA_GIT_COMMIT "@IMAGORYTA_GIT_COMMIT@"
+#define IMAGORYTA_ABI_TAG "@PROJECT_VERSION_MAJOR@.@PROJECT_VERSION_MINOR@"
+#define IMAGORYTA_ABI_NAMESPACE abi_v@PROJECT_VERSION_MAJOR@_@PROJECT_VERSION_MINOR@
+#define IMAGORYTA_C_ABI_VERSION @IMAGORYTA_C_ABI_VERSION@
+
+#if defined(_MSC_VER) && defined(__cplusplus)
+#pragma detect_mismatch("imagoryta_abi", IMAGORYTA_ABI_TAG)
+#endif

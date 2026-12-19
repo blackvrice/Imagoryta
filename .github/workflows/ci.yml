@@ -1,0 +1,151 @@
+# Imagoryta CI — 빌드 · 시험 · 벤치마크 스모크 · 패키지 · 외부 소비자 시험.
+#
+# Windows: Axiontela 는 axiontela.lock.json 에 고정된 패키지를 받는다 (SHA-256 확인, 캐시).
+# Linux / macOS: lockfile 에 해당 플랫폼 패키지가 없으므로 Axiontela v0.3.0 을 소스에서 빌드 · 설치한 뒤 SYSTEM 모드로 찾는다.
+# GPU · 특수 하드웨어가 필요한 시험은 0.1.0 에 없다 (모든 시험이 CPU 전용).
+# 주의: 이 워크플로는 저장소에 정의만 되어 있으며, 0.1.0 작성 시점에 원격 러너에서 실행된 결과는 없다 (docs/PlatformSupport.md).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AXIONTELA_REF: v0.3.0
+
+jobs:
+  windows-msvc:
+    name: windows-msvc (${{ matrix.preset }})
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [windows-msvc, windows-msvc-shared]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/axiontela/cache
+          key: axiontela-${{ runner.os }}-${{ hashFiles('axiontela.lock.json') }}
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} -DIMAGORYTA_WARNINGS_AS_ERRORS=ON -DIMAGORYTA_BUILD_EXAMPLES=ON -DIMAGORYTA_BUILD_BENCHMARKS=ON
+      - name: Build (Debug, Release)
+        run: |
+          cmake --build --preset ${{ matrix.preset }}-debug
+          cmake --build --preset ${{ matrix.preset }}-release
+      - name: Unit · C ABI · fuzz tests (Debug)
+        run: ctest --preset ${{ matrix.preset }}-debug
+      - name: Unit · C ABI · fuzz tests (Release)
+        run: ctest --preset ${{ matrix.preset }}-release
+      - name: Benchmark smoke run
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build/${{ matrix.preset }} -Recurse -Filter imagoryta_bench.exe | Where-Object FullName -match 'Release' | Select-Object -First 1
+          & $exe.FullName --quick
+      - name: Package
+        run: cmake -DPRESET=${{ matrix.preset }} -P tools/package.cmake
+      - name: Package installation / external consumer test
+        shell: pwsh
+        run: |
+          $pkg = Get-ChildItem out/packages -Directory | Where-Object Name -notmatch 'symbols' | Select-Object -First 1
+          cmake "-DPACKAGE_DIR=$($pkg.FullName)" -P tools/test_consumer.cmake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagoryta-${{ matrix.preset }}
+          path: |
+            out/packages/*.zip
+            out/packages/*.sha256
+
+  windows-msvc-asan:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/axiontela/cache
+          key: axiontela-${{ runner.os }}-${{ hashFiles('axiontela.lock.json') }}
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cmake --preset windows-msvc-asan
+      - run: cmake --build --preset windows-msvc-asan-debug
+      - run: ctest --preset windows-msvc-asan-debug
+
+  windows-msvc-minimal:
+    # CPU 전용 · 코덱 없음 · C API 없음 빌드 (선택 기능을 모두 끈 구성이 빌드 · 동작하는가)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/axiontela/cache
+          key: axiontela-${{ runner.os }}-${{ hashFiles('axiontela.lock.json') }}
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cmake --preset windows-msvc-minimal
+      - run: cmake --build --preset windows-msvc-minimal-debug
+      - run: ctest --preset windows-msvc-minimal-debug
+
+  posix:
+    name: ${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, preset: linux-gcc, cc: gcc-14, cxx: g++-14, package: true }
+          - { os: ubuntu-24.04, preset: linux-clang, cc: clang-18, cxx: clang++-18, package: false }
+          - { os: ubuntu-24.04, preset: linux-clang-asan, cc: clang-18, cxx: clang++-18, package: false }
+          - { os: macos-14, preset: macos-clang, cc: clang, cxx: clang++, package: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: blackvrice/Axiontela
+          ref: ${{ env.AXIONTELA_REF }}
+          path: axiontela-src
+      - name: Install tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14 clang-18
+      - name: Install tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+      - name: Build and install Axiontela ${{ env.AXIONTELA_REF }} (Debug + Release)
+        run: |
+          cmake -S axiontela-src -B build/axiontela -G "Ninja Multi-Config" \
+            -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DAXIONTELA_BUILD_TESTS=OFF -DAXIONTELA_BUILD_EXAMPLES=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+          for c in Debug Release; do
+            cmake --build build/axiontela --config $c
+            cmake --install build/axiontela --config $c --prefix "$GITHUB_WORKSPACE/axiontela-install"
+          done
+      - name: Configure
+        run: |
+          cmake --preset ${{ matrix.preset }} -DCMAKE_C_COMPILER=${{ matrix.cc }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DIMAGORYTA_AXIONTELA_MODE=SYSTEM -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/axiontela-install" \
+            -DIMAGORYTA_WARNINGS_AS_ERRORS=ON
+      - name: Build and test (Debug)
+        run: |
+          cmake --build --preset ${{ matrix.preset }}-debug
+          ctest --preset ${{ matrix.preset }}-debug
+      - name: Build and test (Release)
+        if: matrix.package
+        run: |
+          cmake --build --preset ${{ matrix.preset }}-release
+          ctest --test-dir build/${{ matrix.preset }} -C Release --output-on-failure
+      - name: Package and consumer test
+        if: matrix.package
+        run: |
+          cmake -DPRESET=${{ matrix.preset }} -P tools/package.cmake
+          pkg=$(ls -d out/packages/Imagoryta-*/ | grep -v symbols | head -n 1)
+          cmake -DPACKAGE_DIR="$pkg" -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/axiontela-install" -P tools/test_consumer.cmake
+      - uses: actions/upload-artifact@v4
+        if: matrix.package
+        with:
+          name: imagoryta-${{ matrix.preset }}
+          path: |
+            out/packages/*.tar.gz
+            out/packages/*.sha256

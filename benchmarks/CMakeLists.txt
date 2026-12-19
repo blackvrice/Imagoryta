@@ -1,0 +1,5 @@
+add_executable(imagoryta_bench bench_imagoryta.cpp)
+target_link_libraries(imagoryta_bench PRIVATE Imagoryta::Imagoryta imagoryta_warnings)
+if(MSVC)
+    target_compile_definitions(imagoryta_bench PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
