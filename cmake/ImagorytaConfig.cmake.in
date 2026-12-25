@@ -6,7 +6,7 @@
 #
 # 필수 의존성 Axiontela (@IMAGORYTA_AXIONTELA_VERSION@ 정확히) 를 이 순서로 찾는다:
 #   1. 이미 있는 Axiontela::Base 타깃 (소비자가 먼저 연결함)
-#   2. find_package(Axiontela @IMAGORYTA_AXIONTELA_VERSION@ EXACT) — CMAKE_PREFIX_PATH · Axiontela_DIR
+#   2. find_package(Axiontela @IMAGORYTA_AXIONTELA_VERSION@) — CMAKE_PREFIX_PATH · Axiontela_DIR
 #   3. 이 패키지에 든 axiontela.lock.json 으로 PACKAGE 모드 (버전 · SHA-256 고정, 캐시 재사용)
 #      끄려면 -DIMAGORYTA_RESOLVE_AXIONTELA=OFF
 
@@ -20,7 +20,7 @@ set(Imagoryta_HAS_C_API "@IMAGORYTA_HAS_C_API@")
 set(Imagoryta_C_ABI_VERSION "@IMAGORYTA_C_ABI_VERSION@")
 
 if(NOT TARGET Axiontela::Base)
-    find_package(Axiontela ${Imagoryta_AXIONTELA_VERSION} EXACT CONFIG QUIET COMPONENTS Base IO)
+    find_package(Axiontela ${Imagoryta_AXIONTELA_VERSION} CONFIG QUIET COMPONENTS Base IO)
     if(NOT Axiontela_FOUND)
         if(DEFINED IMAGORYTA_RESOLVE_AXIONTELA AND NOT IMAGORYTA_RESOLVE_AXIONTELA)
             set(Imagoryta_FOUND FALSE)
