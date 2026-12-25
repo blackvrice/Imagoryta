@@ -1,7 +1,7 @@
 # Imagoryta CI — 빌드 · 시험 · 벤치마크 스모크 · 패키지 · 외부 소비자 시험.
 #
 # Windows: Axiontela 는 axiontela.lock.json 에 고정된 패키지를 받는다 (SHA-256 확인, 캐시).
-# Linux / macOS: lockfile 에 해당 플랫폼 패키지가 없으므로 Axiontela v0.3.0 을 소스에서 빌드 · 설치한 뒤 SYSTEM 모드로 찾는다.
+# Linux / macOS: Axiontela v0.3.1 을 소스에서 빌드 · 설치한 뒤 SYSTEM 모드로 찾는다.
 # GPU · 특수 하드웨어가 필요한 시험은 0.1.0 에 없다 (모든 시험이 CPU 전용).
 # 주의: 이 워크플로는 저장소에 정의만 되어 있으며, 0.1.0 작성 시점에 원격 러너에서 실행된 결과는 없다 (docs/PlatformSupport.md).
 name: ci
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  AXIONTELA_REF: v0.3.0
+  AXIONTELA_REF: v0.3.1
 
 jobs:
   windows-msvc:
