@@ -250,9 +250,8 @@ public:
             std::vector<std::byte> out;
             out.reserve(zlib->size() + 128);
             static constexpr u8 kSig[8] = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
-            for (u8 b : kSig) {
-                out.push_back(static_cast<std::byte>(b));
-            }
+            out.resize(sizeof(kSig));
+            std::memcpy(out.data(), kSig, sizeof(kSig));
             std::byte ihdr[13];
             const auto be = [](std::byte* p, u32 x) {
                 p[0] = static_cast<std::byte>(x >> 24);

@@ -147,7 +147,7 @@ private:
         for (u32 x = 0; x < dst_.width(); ++x) {
             const f32* pa = rowA_.data() + static_cast<usize>(x) * n;
             const f32* pb = b.data() + static_cast<usize>(x) * n;
-            f32 v[4];
+            f32 v[4]{};
             for (u32 c = 0; c < n; ++c) {
                 v[c] = pa[c] * w0 + pb[c] * w1;
             }

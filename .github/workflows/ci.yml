@@ -97,9 +97,9 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-24.04, preset: linux-gcc, cc: gcc-14, cxx: g++-14, package: true }
-          - { os: ubuntu-24.04, preset: linux-clang, cc: clang-18, cxx: clang++-18, package: false }
-          - { os: ubuntu-24.04, preset: linux-clang-asan, cc: clang-18, cxx: clang++-18, package: false }
-          - { os: macos-14, preset: macos-clang, cc: clang, cxx: clang++, package: true }
+          - { os: ubuntu-24.04, preset: linux-clang, cc: clang-19, cxx: clang++-19, package: false }
+          - { os: ubuntu-24.04, preset: linux-clang-asan, cc: clang-19, cxx: clang++-19, package: false }
+          - { os: macos-15, preset: macos-clang, cc: clang, cxx: clang++, package: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -109,7 +109,7 @@ jobs:
           path: axiontela-src
       - name: Install tools (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14 clang-18
+        run: sudo apt-get update && sudo apt-get install -y ninja-build g++-14 clang-19 libclang-rt-19-dev
       - name: Install tools (macOS)
         if: runner.os == 'macOS'
         run: brew install ninja
