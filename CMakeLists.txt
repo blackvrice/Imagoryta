@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Imagoryta VERSION 0.1.0 DESCRIPTION "Cross-platform high-performance image processing SDK" LANGUAGES C CXX)
+project(Imagoryta VERSION 0.2.0 DESCRIPTION "Cross-platform high-performance image processing SDK" LANGUAGES C CXX)
 
 # Imagoryta — 독립 C++23 이미지 처리 SDK. docs/Architecture.md
 #

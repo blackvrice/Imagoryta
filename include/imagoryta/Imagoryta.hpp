@@ -14,5 +14,6 @@
 #include <imagoryta/io/ImageFile.hpp>
 #include <imagoryta/pixel/PixelFormat.hpp>
 #include <imagoryta/processing/Convert.hpp>
+#include <imagoryta/processing/Filters.hpp>
 #include <imagoryta/processing/Processing.hpp>
 #include <imagoryta/transform/Transform.hpp>

@@ -8,7 +8,8 @@ set(_imgt_unit_sources
     unit/test_processing.cpp
     unit/test_transform.cpp
     unit/test_analysis.cpp
-    unit/test_threads.cpp)
+    unit/test_threads.cpp
+    unit/test_v0_2.cpp)
 if(IMAGORYTA_ENABLE_PNG AND IMAGORYTA_ENABLE_JPEG AND IMAGORYTA_ENABLE_BMP)
     list(APPEND _imgt_unit_sources unit/test_codec.cpp unit/test_codec_variants.cpp)
 endif()
